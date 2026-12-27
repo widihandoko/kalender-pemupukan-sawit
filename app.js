@@ -8,8 +8,8 @@ const $ = id => document.getElementById(id);
 const EV = [];
 for (const t of window.TAHAP) {
   const ys = t.ulang ? Array.from({ length: AKHIR - t.tahun + 1 }, (_, i) => t.tahun + i) : [t.tahun];
-  for (const y of ys) for (const [d, p, k, c] of t.ev) {
-    const tgl = y + d.slice(4);
+  for (const y of ys) for (const [d, p, k, c, ke] of t.ev) for (let m = +d.slice(5, 7); m <= (ke || +d.slice(5, 7)); m++) {
+    const tgl = `${y}-${String(m).padStart(2, "0")}${d.slice(7)}`;
     EV.push({ tgl, t, p, k, c, id: tgl + "|" + p });
   }
 }
@@ -52,7 +52,7 @@ function kalender() {
     (kg ? `<p><span class="big">${f(kg)} kg</span> pupuk per hektar bulan ini</p>` : "") +
     (es.length ? es.map((e, i) => `<div class="ev${done[e.id] ? " done" : ""}"><input type="checkbox" id="c${i}" data-id="${esc(e.id)}"${done[e.id] ? " checked" : ""}>
       <div><label for="c${i}" class="t"><span class="tg">${+e.tgl.slice(8)} ${BULAN[m]}</span>${esc(e.p)} <em style="background:${e.t.warna}">${esc(e.t.nama)}</em></label>
-      <p class="k">${e.k != null ? `Dosis ${f(e.k)} kg per pohon, atau ${f(e.k * P)} kg per hektar (${f(Math.ceil(e.k * P / 5) / 10)} karung 50 kg).` : "Kegiatan lapangan, tanpa pupuk."}</p>
+      <p class="k">${e.k != null ? `Dosis ${f(e.k)} kg per pohon, atau ${f(e.k * P)} kg per hektar (${f(Math.ceil(e.k * P / 5) / 10)} karung 50 kg).` : "Kegiatan perawatan, bukan pupuk."}</p>
       ${e.c ? `<p class="k">Catatan: ${esc(e.c)}.</p>` : ""}
       ${done[e.id] ? `<div class="foto" data-f="${esc(e.id)}"></div><label class="up">Tambah foto kegiatan (opsional)<input type="file" accept="image/*" capture="environment" data-up="${esc(e.id)}" class="vh"></label>` : ""}</div></div>`).join("")
       : `<p class="empty">Tidak ada pemupukan bulan ini.</p>`);
@@ -66,8 +66,8 @@ function tahap() {
   const tgl = d => { const [yy, mm, dd] = d.split("-"); return `${+dd} ${BULAN[mm - 1].slice(0, 3)}${t.ulang ? "" : " " + yy}`; };
   $("v-tahap").innerHTML = `<h2>Dosis per tahap</h2><div class="tabs">${window.TAHAP.map(x => `<button data-t="${x.id}" class="${x.id === tahapAktif ? "on" : ""}">${x.nama} ${x.ulang ? x.tahun + "+" : x.tahun}</button>`).join("")}</div>` +
     (t.ket ? `<p class="note">${esc(t.ket)}</p>` : "") +
-    `<table class="stack"><thead><tr><th>Tanggal</th><th>Pupuk</th><th>kg/pohon</th><th>kg/ha</th><th>Karung 50 kg</th><th>Catatan</th></tr></thead><tbody>` +
-    t.ev.map(([d, p, k, c]) => `<tr><td>${tgl(d)}</td><td>${esc(p)}</td><td class="n">${k != null ? f(k) : ""}</td><td class="n">${k != null ? f(k * P) : ""}</td><td class="n">${k != null ? f(Math.ceil(k * P / 5) / 10) : ""}</td><td>${esc(c)}</td></tr>`).join("") +
+    `<table class="stack"><thead><tr><th>Tanggal</th><th>Pupuk atau kegiatan</th><th>kg/pohon</th><th>kg/ha</th><th>Karung 50 kg</th><th>Catatan</th></tr></thead><tbody>` +
+    [...t.ev].sort((a, b) => a[0].localeCompare(b[0])).map(([d, p, k, c, ke]) => `<tr><td>${tgl(d)}${ke ? `, lalu tiap bulan sampai ${BULAN[ke - 1]}` : ""}</td><td>${esc(p)}</td><td class="n">${k != null ? f(k) : ""}</td><td class="n">${k != null ? f(k * P) : ""}</td><td class="n">${k != null ? f(Math.ceil(k * P / 5) / 10) : ""}</td><td>${esc(c)}</td></tr>`).join("") +
     Object.entries(tot).map(([p, k]) => `<tr class="t"><td>Total</td><td>${esc(p)}</td><td class="n">${f(k)}</td><td class="n">${f(k * P)}</td><td class="n">${f(Math.ceil(k * P / 5) / 10)}</td><td></td></tr>`).join("") +
     `</tbody></table>`;
 }
