@@ -11,7 +11,7 @@ async function buka(pin) {
   new Function(js)();
   for (const id of ["nav", "isi", "kaki"]) $(id).hidden = false;
   $("kunci").remove();
-  const s = document.createElement("script"); s.src = "app.js"; document.body.append(s);
+  const s = document.createElement("script"); s.src = "app.js?v=3"; document.body.append(s);
 }
 async function coba(pin, diam) {
   try { await buka(pin); try { sessionStorage.setItem("pin", pin); } catch (e) {} }

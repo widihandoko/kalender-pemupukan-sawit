@@ -42,7 +42,7 @@ function kalender() {
   for (let i = 0; i < awal; i++) h += `<div class="x"></div>`;
   for (let d = 1; d <= jml; d++) {
     const tgl = `${y}-${pad(m + 1)}-${pad(d)}`, es = EV.filter(e => e.tgl === tgl);
-    h += `<div class="${tgl === hariIni ? "td" : ""}${es.length ? " ada" : ""}"${es.length ? ` data-tgl="${tgl}" role="button" tabindex="0"` : ""}><span class="d">${d}</span>${es.map(e => `<i class="${done[e.id] ? "done" : ""}" style="background:${e.t.warna}" title="${esc(e.p)}">${esc(e.p)}</i>`).join("")}</div>`;
+    h += `<div class="${tgl === hariIni ? "td" : ""}${es.length ? " ada" : ""}" data-tgl="${tgl}" role="button" tabindex="0"><span class="d">${d}</span>${es.map(e => `<i class="${done[e.id] ? "done" : ""}" style="background:${e.t.warna}" title="${esc(e.p)}">${esc(e.p)}</i>`).join("")}</div>`;
   }
   $("grid").innerHTML = h;
   const es = EV.filter(e => e.tgl.startsWith(`${y}-${pad(m + 1)}`));
@@ -91,7 +91,10 @@ const pilihHari = e => {
   if (e.key) e.preventDefault();
   const ev = [...document.querySelectorAll(`#agenda .ev[data-tgl="${c.dataset.tgl}"]`)];
   document.querySelectorAll("#agenda .ev.sorot").forEach(x => x.classList.remove("sorot"));
-  ev.forEach(x => x.classList.add("sorot")); if (ev[0]) ev[0].scrollIntoView({ behavior: "smooth", block: "center" });
+  ev.forEach(x => x.classList.add("sorot"));
+  let n = $("pilih"); if (!n) { n = document.createElement("p"); n.id = "pilih"; $("agenda").prepend(n); }
+  const d = c.dataset.tgl; n.textContent = `${+d.slice(8)} ${BULAN[+d.slice(5, 7) - 1]}: ` + (ev.length ? `${ev.length} kegiatan, ditandai di bawah.` : "tidak ada kegiatan.");
+  (ev[0] || n).scrollIntoView({ behavior: "smooth", block: "center" });
 };
 $("grid").addEventListener("click", pilihHari);
 $("grid").addEventListener("keydown", pilihHari);
