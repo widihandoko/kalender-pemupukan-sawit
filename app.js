@@ -42,7 +42,7 @@ function kalender() {
   for (let i = 0; i < awal; i++) h += `<div class="x"></div>`;
   for (let d = 1; d <= jml; d++) {
     const tgl = `${y}-${pad(m + 1)}-${pad(d)}`, es = EV.filter(e => e.tgl === tgl);
-    h += `<div class="${tgl === hariIni ? "td" : ""}"><span class="d">${d}</span>${es.map(e => `<i class="${done[e.id] ? "done" : ""}" style="background:${e.t.warna}" title="${esc(e.p)}">${esc(e.p)}</i>`).join("")}</div>`;
+    h += `<div class="${tgl === hariIni ? "td" : ""}${es.length ? " ada" : ""}"${es.length ? ` data-tgl="${tgl}" role="button" tabindex="0"` : ""}><span class="d">${d}</span>${es.map(e => `<i class="${done[e.id] ? "done" : ""}" style="background:${e.t.warna}" title="${esc(e.p)}">${esc(e.p)}</i>`).join("")}</div>`;
   }
   $("grid").innerHTML = h;
   const es = EV.filter(e => e.tgl.startsWith(`${y}-${pad(m + 1)}`));
@@ -50,7 +50,7 @@ function kalender() {
   const kg = es.filter(e => e.k != null).reduce((s, e) => s + e.k * P, 0);
   $("agenda").innerHTML = `<h3>Kegiatan ${BULAN[m]} ${y}</h3><p>${pesan}</p>` +
     (kg ? `<p><span class="big">${f(kg)} kg</span> pupuk per hektar bulan ini</p>` : "") +
-    (es.length ? es.map((e, i) => `<div class="ev${done[e.id] ? " done" : ""}"><input type="checkbox" id="c${i}" data-id="${esc(e.id)}"${done[e.id] ? " checked" : ""}>
+    (es.length ? es.map((e, i) => `<div class="ev${done[e.id] ? " done" : ""}" data-tgl="${e.tgl}"><input type="checkbox" id="c${i}" data-id="${esc(e.id)}"${done[e.id] ? " checked" : ""}>
       <div><label for="c${i}" class="t"><span class="tg">${+e.tgl.slice(8)} ${BULAN[m]}</span>${esc(e.p)} <em style="background:${e.t.warna}">${esc(e.t.nama)}</em></label>
       <p class="k">${e.k != null ? `Dosis ${f(e.k)} kg per pohon, atau ${f(e.k * P)} kg per hektar (${f(Math.ceil(e.k * P / 5) / 10)} karung 50 kg).` : "Kegiatan perawatan, bukan pupuk."}</p>
       ${e.c ? `<p class="k">Catatan: ${esc(e.c)}.</p>` : ""}
@@ -86,6 +86,15 @@ function route() {
 }
 
 const geser = n => { m += n; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } if (y < 2027) { y = 2027; m = 0; } if (y > AKHIR) { y = AKHIR; m = 11; } kalender(); };
+const pilihHari = e => {
+  const c = e.target.closest("#grid [data-tgl]"); if (!c || (e.key && e.key !== "Enter" && e.key !== " ")) return;
+  if (e.key) e.preventDefault();
+  const ev = [...document.querySelectorAll(`#agenda .ev[data-tgl="${c.dataset.tgl}"]`)];
+  document.querySelectorAll("#agenda .ev.sorot").forEach(x => x.classList.remove("sorot"));
+  ev.forEach(x => x.classList.add("sorot")); if (ev[0]) ev[0].scrollIntoView({ behavior: "smooth", block: "center" });
+};
+$("grid").addEventListener("click", pilihHari);
+$("grid").addEventListener("keydown", pilihHari);
 $("prev").addEventListener("click", () => geser(-1));
 $("next").addEventListener("click", () => geser(1));
 $("today").addEventListener("click", () => { if (now.getFullYear() >= 2027) { y = Math.min(now.getFullYear(), AKHIR); m = now.getMonth(); } else { y = 2027; m = 1; } kalender(); });

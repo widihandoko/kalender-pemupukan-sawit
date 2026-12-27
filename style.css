@@ -80,3 +80,5 @@ footer{padding:10px 16px 30px}
 .up{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 14px;border-radius:10px;border:1px dashed var(--g);color:var(--g);font-weight:600;cursor:pointer}
 .up:focus-within{outline:3px solid var(--acc)}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.grid div.ada{cursor:pointer}.grid div.ada:hover{outline:2px solid var(--acc)}
+.ev.sorot{outline:2px solid var(--acc);border-radius:8px}
