@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kalender pemupukan sawit</title>
+<meta name="claude:search" content="Panduan dan kalender pemupukan kelapa sawit tanam baru untuk satu hektar, dari lubang tanam hingga tanaman menghasilkan. Pengguna memilih tahun dan bulan, melihat tanggal pemupukan di kalender, dosis per pohon dan per hektar, menandai pekerjaan yang selesai, serta membaca aturan lapangan dan grafik curah hujan. Mirip kalender kerja kebun atau agenda pertanian.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@700;800&family=Red+Hat+Text:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<header>
+  <div class="w top">
+    <div><h1>Kalender pemupukan sawit</h1>
+    <p id="lokasi">Masukkan PIN untuk membuka jadwal.</p></div>
+  </div>
+  <nav class="w" id="nav" hidden>
+    <a href="#kalender">Kalender</a><a href="#tahap">Dosis per tahap</a><a href="#panduan">Panduan lapangan</a><a href="#hujan">Curah hujan</a>
+  </nav>
+</header>
+<form id="kunci" class="w lock"><label for="pin">PIN akses</label><input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required><button>Buka</button><p id="salah" class="note" role="alert"></p></form>
+<main class="w" id="isi" hidden>
+  <section id="v-kalender" class="view">
+    <div class="bar">
+      <button id="prev" aria-label="Bulan sebelumnya">‹</button>
+      <h2 id="judul"></h2>
+      <button id="next" aria-label="Bulan berikutnya">›</button>
+      <button id="today" class="ghost">Hari ini</button>
+      <label class="sel">Tahun <select id="tahun"></select></label>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="cal-wrap">
+      <div><div class="dow"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+      <div class="grid" id="grid"></div>
+      <div class="legend"><span class="m1">Waktu memupuk</span><span class="m0">Boleh, cek tanah lembap</span><span class="m-1">Jangan memupuk</span></div></div>
+      <aside id="agenda"></aside>
+    </div>
+  </section>
+  <section id="v-tahap" class="view" hidden></section>
+  <section id="v-panduan" class="view" hidden>
+    <h2>Aturan di lapangan</h2>
+    <div class="cards">
+      <div><h3>Kapan memupuk</h3><ul>
+        <li>Semester I: Maret–April. Semester II: November, selesai sebelum Desember.</li>
+        <li>Mulai Semester II setelah hujan total ≥50 mm dalam 2 minggu.</li>
+        <li>Jangan memupuk Juni–Oktober (kemarau) dan Desember–Januari (puncak hujan, pupuk hanyut).</li>
+        <li>Tebar hanya saat tanah lembap, 2–3 hari setelah hujan cukup.</li></ul></div>
+      <div><h3>Cara menebar</h3><ul>
+        <li>Jeda sekitar 2 minggu antar jenis pupuk; Urea jangan dicampur SP atau dolomit.</li>
+        <li>TBM: melingkar 30–50 cm dari batang. TM: piringan 1–2 m dari pangkal.</li>
+        <li>Di lereng, tebar di sisi atas pohon.</li>
+        <li>Susun pelepah searah kontur di gawangan mati untuk menahan aliran dan pupuk.</li></ul></div>
+      <div><h3>Kesehatan kebun</h3><ul>
+        <li>Bersihkan sisa batang dan akar tanaman lama: sumber utama Ganoderma.</li>
+        <li>Trichoderma 200–400 g/lubang saat tanam.</li>
+        <li>Tanpa pupuk kandang (keputusan pemilik kebun).</li>
+        <li>Kemarau: siram bibit, beri mulsa pelepah atau TKKS, jangan menempel batang.</li></ul></div>
+      <div><h3>Gejala kurang hara</h3><ul>
+        <li>Daun bawah menguning: kurang Mg, tambah Kieserit.</li>
+        <li>Daun muda keriting atau seperti kail: kurang Boron.</li>
+        <li>Juli tiap tahun: sampel daun pelepah ke-17 untuk menyesuaikan dosis.</li></ul></div>
+    </div>
+    <h3>Opsi CRF untuk TBM-1</h3>
+    <p>Pupuk lepas lambat (CRF) 500 g/pohon sekali tabur pada 15 Maret 2027 bisa menggantikan semua NPK tahun pertama. Borat dan Kieserit tetap diberikan. Dosis NPK TBM-1 di kalender ini mungkin rendah dibanding uji lapang terbaru; konfirmasi ke PPKS atau Dinas Perkebunan OKI.</p>
+    <h3>Sumber</h3>
+    <ul class="ref">
+      <li>Dosis TM: Oktavian et al. 2025, Australian Journal of Crop Science.</li>
+      <li>Dosis TBM: praktik umum anjuran (pola PPKS), perlu konfirmasi.</li>
+      <li>Opsi CRF: Khoo et al. 2026, Frontiers in Plant Science.</li>
+      <li>Kehilangan K/Mg dan pelepah kontur: Prabowo et al. 2026, Nutrient Cycling in Agroecosystems.</li>
+      <li>Jeda antar pupuk: Prasetyo et al. 2023, IOP Conf. Ser. Earth Environ. Sci.</li>
+      <li>Trichoderma: Nurhadi et al. 2026, Plant Signaling &amp; Behavior; Lakshmi et al. 2025, Frontiers in Nutrition.</li>
+      <li>Air lebih menentukan dari pupuk saat kemarau: Wandri et al. 2025, Agricultural Water Management.</li>
+    </ul>
+  </section>
+  <section id="v-hujan" class="view" hidden>
+    <h2>Agustus–Oktober 2026 nyaris tanpa hujan</h2>
+    <p class="note">Curah hujan bulanan BMKG Stasiun Meteorologi SMB II Palembang (96221), November 2024–Oktober 2026. Stasiun ±100 km dari Lempuing: acuan pola musim, bukan angka kebun.</p>
+    <div class="rain" id="rain"></div>
+    <div class="legend"><span class="m1">≥200 mm</span><span class="m0">100–200 mm</span><span class="m-1">&lt;100 mm</span></div>
+  </section>
+</main>
+<footer class="w" id="kaki" hidden><p class="note">Dosis per pohon dikali <span id="pohon2"></span> pohon/ha. Tanda selesai disimpan di browser ini saja.</p></footer>
+<script src="lock.js"></script>
+</body></html>

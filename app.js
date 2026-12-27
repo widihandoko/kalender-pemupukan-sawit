@@ -1,0 +1,97 @@
+{
+const P = window.POHON, BULAN = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+const AKHIR = 2035, f = x => x.toLocaleString("id-ID", { maximumFractionDigits: 2 });
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const $ = id => document.getElementById(id);
+
+// Semua kegiatan, TM diulang tiap tahun sampai AKHIR
+const EV = [];
+for (const t of window.TAHAP) {
+  const ys = t.ulang ? Array.from({ length: AKHIR - t.tahun + 1 }, (_, i) => t.tahun + i) : [t.tahun];
+  for (const y of ys) for (const [d, p, k, c] of t.ev) {
+    const tgl = y + d.slice(4);
+    EV.push({ tgl, t, p, k, c, id: tgl + "|" + p });
+  }
+}
+EV.sort((a, b) => a.tgl.localeCompare(b.tgl));
+
+let done = {};
+try { done = JSON.parse(localStorage.getItem("pupuk-selesai") || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem("pupuk-selesai", JSON.stringify(done)); } catch (e) {} };
+
+const now = new Date();
+const pad = n => String(n).padStart(2, "0");
+const hariIni = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+let y = now.getFullYear() < 2027 ? 2027 : Math.min(now.getFullYear(), AKHIR), m = now.getFullYear() < 2027 ? 1 : now.getMonth();
+
+$("pohon2").textContent = P;
+$("lokasi").textContent = window.LOKASI + " · " + P + " pohon/ha";
+$("tahun").innerHTML = Array.from({ length: AKHIR - 2026 }, (_, i) => `<option>${2027 + i}</option>`).join("");
+
+const tahapDi = yr => yr === 2027 ? "TBM-1" : yr === 2028 ? "TBM-2" : yr === 2029 ? "TBM-3" : "TM";
+
+function kalender() {
+  $("tahun").value = y;
+  $("judul").textContent = `${BULAN[m]} ${y} · ${tahapDi(y)}`;
+  $("strip").innerHTML = BULAN.map((b, i) => {
+    const n = EV.filter(e => e.tgl.startsWith(`${y}-${pad(i + 1)}`) && e.k != null).length;
+    return `<button class="s${window.MUSIM[i]}${i === m ? " cur" : ""}" data-m="${i}"><b>${b.slice(0, 3)}</b>${n ? n + " pupuk" : "–"}</button>`;
+  }).join("");
+  const awal = (new Date(y, m, 1).getDay() + 6) % 7, jml = new Date(y, m + 1, 0).getDate();
+  let h = "";
+  for (let i = 0; i < awal; i++) h += `<div class="x"></div>`;
+  for (let d = 1; d <= jml; d++) {
+    const tgl = `${y}-${pad(m + 1)}-${pad(d)}`, es = EV.filter(e => e.tgl === tgl);
+    h += `<div class="${tgl === hariIni ? "td" : ""}"><span class="d">${d}</span>${es.map(e => `<i class="${done[e.id] ? "done" : ""}" style="background:${e.t.warna}" title="${esc(e.p)}">${esc(e.p)}</i>`).join("")}</div>`;
+  }
+  $("grid").innerHTML = h;
+  const es = EV.filter(e => e.tgl.startsWith(`${y}-${pad(m + 1)}`));
+  const st = window.MUSIM[m], pesan = st === 1 ? "Waktu memupuk: pastikan tanah lembap." : st === 0 ? "Boleh memupuk bila tanah lembap; cek hujan." : "Bulan ini jangan memupuk.";
+  const kg = es.filter(e => e.k != null).reduce((s, e) => s + e.k * P, 0);
+  $("agenda").innerHTML = `<h3>Kegiatan ${BULAN[m]} ${y}</h3><p>${pesan}</p>` +
+    (kg ? `<p><span class="big">${f(kg)} kg</span> pupuk per hektar bulan ini</p>` : "") +
+    (es.length ? es.map(e => `<label class="ev${done[e.id] ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}"${done[e.id] ? " checked" : ""}>
+      <span><span class="t">${+e.tgl.slice(8)} ${BULAN[m].slice(0, 3)} · ${esc(e.p)}<em style="background:${e.t.warna}">${esc(e.t.nama)}</em></span><br>
+      <span class="k">${e.k != null ? `${f(e.k)} kg/pohon · ${f(e.k * P)} kg/ha · ${f(Math.ceil(e.k * P / 5) / 10)} karung 50 kg` : "Kegiatan"}${e.c ? " · " + esc(e.c) : ""}</span></span></label>`).join("")
+      : `<p class="empty">Tidak ada pemupukan bulan ini.</p>`) +
+    (y === 2027 && m === 6 ? "" : "");
+}
+
+let tahapAktif = "lubang";
+function tahap() {
+  const t = window.TAHAP.find(x => x.id === tahapAktif), tot = {};
+  t.ev.forEach(([, p, k]) => { if (k != null) tot[p] = (tot[p] || 0) + k; });
+  const tgl = d => { const [yy, mm, dd] = d.split("-"); return `${+dd} ${BULAN[mm - 1].slice(0, 3)}${t.ulang ? "" : " " + yy}`; };
+  $("v-tahap").innerHTML = `<h2>Dosis per tahap</h2><div class="tabs">${window.TAHAP.map(x => `<button data-t="${x.id}" class="${x.id === tahapAktif ? "on" : ""}">${x.nama} ${x.ulang ? x.tahun + "+" : x.tahun}</button>`).join("")}</div>` +
+    (t.ket ? `<p class="note">${esc(t.ket)}</p>` : "") +
+    `<table class="stack"><thead><tr><th>Tanggal</th><th>Pupuk</th><th>kg/pohon</th><th>kg/ha</th><th>Karung 50 kg</th><th>Catatan</th></tr></thead><tbody>` +
+    t.ev.map(([d, p, k, c]) => `<tr><td>${tgl(d)}</td><td>${esc(p)}</td><td class="n">${k != null ? f(k) : ""}</td><td class="n">${k != null ? f(k * P) : ""}</td><td class="n">${k != null ? f(Math.ceil(k * P / 5) / 10) : ""}</td><td>${esc(c)}</td></tr>`).join("") +
+    Object.entries(tot).map(([p, k]) => `<tr class="t"><td>Total</td><td>${esc(p)}</td><td class="n">${f(k)}</td><td class="n">${f(k * P)}</td><td class="n">${f(Math.ceil(k * P / 5) / 10)}</td><td></td></tr>`).join("") +
+    `</tbody></table>`;
+}
+
+function hujan() {
+  const mx = Math.max(...window.HUJAN.map(x => x[1]));
+  $("rain").innerHTML = window.HUJAN.map(([b, v]) => `<div title="${b}: ${v} mm"><span style="height:${Math.max(v / mx * 85, 1)}%;background:var(${v < 100 ? "--no" : v < 200 ? "--mid" : "--ok"});${v < 100 ? "" : ""}"></span><b>${BULAN[+b.slice(5) - 1].slice(0, 1)}${b.slice(5) === "01" ? "<br>" + b.slice(2, 4) : ""}</b></div>`).join("");
+}
+
+const VIEWS = ["kalender", "tahap", "panduan", "hujan"];
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "kalender";
+  for (const x of VIEWS) $("v-" + x).hidden = x !== v;
+  for (const a of document.querySelectorAll("#nav a")) a.classList.toggle("on", a.getAttribute("href") === "#" + v);
+  if (v === "kalender") kalender(); else if (v === "tahap") tahap(); else if (v === "hujan") hujan();
+}
+
+const geser = n => { m += n; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } if (y < 2027) { y = 2027; m = 0; } if (y > AKHIR) { y = AKHIR; m = 11; } kalender(); };
+$("prev").addEventListener("click", () => geser(-1));
+$("next").addEventListener("click", () => geser(1));
+$("today").addEventListener("click", () => { if (now.getFullYear() >= 2027) { y = Math.min(now.getFullYear(), AKHIR); m = now.getMonth(); } else { y = 2027; m = 1; } kalender(); });
+$("tahun").addEventListener("change", e => { y = +e.target.value; kalender(); });
+$("strip").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { m = +b.dataset.m; kalender(); } });
+$("agenda").addEventListener("change", e => { const id = e.target.dataset.id; if (!id) return; if (e.target.checked) done[id] = 1; else delete done[id]; save(); kalender(); });
+$("v-tahap").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { tahapAktif = b.dataset.t; tahap(); } });
+document.addEventListener("keydown", e => { if ($("v-kalender").hidden || /INPUT|SELECT/.test(document.activeElement.tagName)) return; if (e.key === "ArrowLeft") geser(-1); if (e.key === "ArrowRight") geser(1); });
+addEventListener("hashchange", route);
+route();
+}
