@@ -83,3 +83,4 @@ footer{padding:10px 16px 30px}
 .grid div[data-tgl]{cursor:pointer}.grid div.ada:hover{outline:2px solid var(--acc)}
 .ev.sorot{outline:2px solid var(--acc);border-radius:8px}
 #pilih{font-weight:600;color:var(--acc)}
+.istilah{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px}.istilah dt{font-weight:600}.istilah dd{margin:0}@media(max-width:600px){.istilah{grid-template-columns:1fr}.istilah dd{margin-bottom:6px}}
