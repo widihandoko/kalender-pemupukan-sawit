@@ -91,26 +91,44 @@ $("next").addEventListener("click", () => geser(1));
 $("today").addEventListener("click", () => { if (now.getFullYear() >= 2027) { y = Math.min(now.getFullYear(), AKHIR); m = now.getMonth(); } else { y = 2027; m = 1; } kalender(); });
 $("tahun").addEventListener("change", e => { y = +e.target.value; kalender(); });
 $("strip").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { m = +b.dataset.m; kalender(); } });
-// Foto kegiatan: disimpan di browser ini (IndexedDB), diperkecil ke sisi panjang 1280 px
+// Foto kegiatan, diperkecil ke sisi panjang 1280 px.
+// Dengan window.FOTO_URL: disimpan di Supabase Storage (bucket privat, perlu PIN). Tanpa itu: di browser ini (IndexedDB).
+const DRIVE = window.FOTO_URL, pin = () => { try { return sessionStorage.getItem("pin") || ""; } catch (e) { return ""; } };
 const DB = new Promise((ok, no) => { try { const r = indexedDB.open("pupuk-foto", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
 const tx = async (mode, fn) => { const d = await DB; return new Promise((ok, no) => { const t = d.transaction("f", mode), q = fn(t.objectStore("f")); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }); };
-const ambil = id => tx("readonly", st => st.get(id)).then(v => v || []);
+const lokal = id => tx("readonly", st => st.get(id)).then(v => v || []);
+const kirim = async o => { const r = await (await fetch(DRIVE, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ pin: pin(), ...o }) })).json(); if (r.error) throw new Error(r.error); return r; };
+const FOTO = DRIVE ? {
+  daftar: async id => { const r = await (await fetch(`${DRIVE}?pin=${encodeURIComponent(pin())}&id=${encodeURIComponent(id)}`)).json(); if (r.error) throw new Error(r.error); return r.foto.map(f => ({ src: f.url, key: f.fid })); },
+  tambah: (id, u) => kirim({ id, data: u.split(",")[1] }),
+  hapus: (id, key) => kirim({ hapus: key })
+} : {
+  daftar: async id => (await lokal(id)).map((u, i) => ({ src: u, key: i })),
+  tambah: async (id, u) => { const fs = await lokal(id); fs.push(u); await tx("readwrite", st => st.put(fs, id)); },
+  hapus: async (id, key) => { const fs = await lokal(id); fs.splice(+key, 1); await tx("readwrite", st => st.put(fs, id)); }
+};
 async function isiFoto() {
   for (const el of document.querySelectorAll("[data-f]")) {
-    let fs = []; try { fs = await ambil(el.dataset.f); } catch (e) { el.textContent = "Foto tidak bisa disimpan di browser ini."; continue; }
-    el.innerHTML = fs.map((u, i) => `<figure><img src="${u}" alt="Foto kegiatan ${i + 1}"><button type="button" data-del="${i}" aria-label="Hapus foto ${i + 1}">×</button></figure>`).join("");
+    el.textContent = DRIVE ? "Memuat foto…" : "";
+    let fs = []; try { fs = await FOTO.daftar(el.dataset.f); } catch (e) { el.textContent = "Foto tidak bisa dimuat."; continue; }
+    el.innerHTML = fs.map((f, i) => `<figure><img src="${f.src}" alt="Foto kegiatan ${i + 1}"><button type="button" data-del="${esc(f.key)}" aria-label="Hapus foto ${i + 1}">×</button></figure>`).join("");
   }
 }
 const kecil = file => new Promise((ok, no) => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c.toDataURL("image/jpeg", 0.8)); }; img.onerror = no; img.src = URL.createObjectURL(file); });
 $("agenda").addEventListener("change", async e => {
   const up = e.target.dataset.up;
-  if (up) { try { const fs = await ambil(up); for (const f of e.target.files) fs.push(await kecil(f)); await tx("readwrite", st => st.put(fs, up)); } catch (er) { alert("Foto gagal disimpan."); } isiFoto(); return; }
+  if (up) {
+    const box = document.querySelector(`[data-f="${CSS.escape(up)}"]`);
+    try { for (const f of e.target.files) { if (box) box.textContent = "Mengunggah foto…"; await FOTO.tambah(up, await kecil(f)); } }
+    catch (er) { alert("Foto gagal disimpan."); }
+    isiFoto(); return;
+  }
   const id = e.target.dataset.id; if (!id) return; if (e.target.checked) done[id] = 1; else delete done[id]; save(); kalender();
 });
 $("agenda").addEventListener("click", async e => {
   const b = e.target.closest("[data-del]"); if (!b) return;
-  const id = b.closest("[data-f]").dataset.f, fs = await ambil(id); fs.splice(+b.dataset.del, 1);
-  await tx("readwrite", st => st.put(fs, id)); isiFoto();
+  try { await FOTO.hapus(b.closest("[data-f]").dataset.f, b.dataset.del); } catch (er) { alert("Foto gagal dihapus."); }
+  isiFoto();
 });
 $("v-tahap").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { tahapAktif = b.dataset.t; tahap(); } });
 document.addEventListener("keydown", e => { if ($("v-kalender").hidden || /INPUT|SELECT/.test(document.activeElement.tagName)) return; if (e.key === "ArrowLeft") geser(-1); if (e.key === "ArrowRight") geser(1); });
