@@ -25,14 +25,14 @@ const hariIni = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDa
 let y = now.getFullYear() < 2027 ? 2027 : Math.min(now.getFullYear(), AKHIR), m = now.getFullYear() < 2027 ? 1 : now.getMonth();
 
 $("pohon2").textContent = P;
-$("lokasi").textContent = window.LOKASI + " · " + P + " pohon/ha";
+$("lokasi").textContent = `${window.LOKASI}, ${P} pohon/ha.`;
 $("tahun").innerHTML = Array.from({ length: AKHIR - 2026 }, (_, i) => `<option>${2027 + i}</option>`).join("");
 
 const tahapDi = yr => yr === 2027 ? "TBM-1" : yr === 2028 ? "TBM-2" : yr === 2029 ? "TBM-3" : "TM";
 
 function kalender() {
   $("tahun").value = y;
-  $("judul").textContent = `${BULAN[m]} ${y} · ${tahapDi(y)}`;
+  $("judul").textContent = `${BULAN[m]} ${y} (${tahapDi(y)})`;
   $("strip").innerHTML = BULAN.map((b, i) => {
     const n = EV.filter(e => e.tgl.startsWith(`${y}-${pad(i + 1)}`) && e.k != null).length;
     return `<button class="s${window.MUSIM[i]}${i === m ? " cur" : ""}" data-m="${i}"><b>${b.slice(0, 3)}</b>${n ? n + " pupuk" : "–"}</button>`;
@@ -50,11 +50,13 @@ function kalender() {
   const kg = es.filter(e => e.k != null).reduce((s, e) => s + e.k * P, 0);
   $("agenda").innerHTML = `<h3>Kegiatan ${BULAN[m]} ${y}</h3><p>${pesan}</p>` +
     (kg ? `<p><span class="big">${f(kg)} kg</span> pupuk per hektar bulan ini</p>` : "") +
-    (es.length ? es.map(e => `<label class="ev${done[e.id] ? " done" : ""}"><input type="checkbox" data-id="${esc(e.id)}"${done[e.id] ? " checked" : ""}>
-      <span><span class="t">${+e.tgl.slice(8)} ${BULAN[m].slice(0, 3)} · ${esc(e.p)}<em style="background:${e.t.warna}">${esc(e.t.nama)}</em></span><br>
-      <span class="k">${e.k != null ? `${f(e.k)} kg/pohon · ${f(e.k * P)} kg/ha · ${f(Math.ceil(e.k * P / 5) / 10)} karung 50 kg` : "Kegiatan"}${e.c ? " · " + esc(e.c) : ""}</span></span></label>`).join("")
-      : `<p class="empty">Tidak ada pemupukan bulan ini.</p>`) +
-    (y === 2027 && m === 6 ? "" : "");
+    (es.length ? es.map((e, i) => `<div class="ev${done[e.id] ? " done" : ""}"><input type="checkbox" id="c${i}" data-id="${esc(e.id)}"${done[e.id] ? " checked" : ""}>
+      <div><label for="c${i}" class="t"><span class="tg">${+e.tgl.slice(8)} ${BULAN[m]}</span>${esc(e.p)} <em style="background:${e.t.warna}">${esc(e.t.nama)}</em></label>
+      <p class="k">${e.k != null ? `Dosis ${f(e.k)} kg per pohon, atau ${f(e.k * P)} kg per hektar (${f(Math.ceil(e.k * P / 5) / 10)} karung 50 kg).` : "Kegiatan lapangan, tanpa pupuk."}</p>
+      ${e.c ? `<p class="k">Catatan: ${esc(e.c)}.</p>` : ""}
+      ${done[e.id] ? `<div class="foto" data-f="${esc(e.id)}"></div><label class="up">Tambah foto kegiatan (opsional)<input type="file" accept="image/*" capture="environment" data-up="${esc(e.id)}" class="vh"></label>` : ""}</div></div>`).join("")
+      : `<p class="empty">Tidak ada pemupukan bulan ini.</p>`);
+  isiFoto();
 }
 
 let tahapAktif = "lubang";
@@ -89,7 +91,27 @@ $("next").addEventListener("click", () => geser(1));
 $("today").addEventListener("click", () => { if (now.getFullYear() >= 2027) { y = Math.min(now.getFullYear(), AKHIR); m = now.getMonth(); } else { y = 2027; m = 1; } kalender(); });
 $("tahun").addEventListener("change", e => { y = +e.target.value; kalender(); });
 $("strip").addEventListener("click", e => { const b = e.target.closest("button"); if (b) { m = +b.dataset.m; kalender(); } });
-$("agenda").addEventListener("change", e => { const id = e.target.dataset.id; if (!id) return; if (e.target.checked) done[id] = 1; else delete done[id]; save(); kalender(); });
+// Foto kegiatan: disimpan di browser ini (IndexedDB), diperkecil ke sisi panjang 1280 px
+const DB = new Promise((ok, no) => { try { const r = indexedDB.open("pupuk-foto", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+const tx = async (mode, fn) => { const d = await DB; return new Promise((ok, no) => { const t = d.transaction("f", mode), q = fn(t.objectStore("f")); t.oncomplete = () => ok(q && q.result); t.onerror = () => no(t.error); }); };
+const ambil = id => tx("readonly", st => st.get(id)).then(v => v || []);
+async function isiFoto() {
+  for (const el of document.querySelectorAll("[data-f]")) {
+    let fs = []; try { fs = await ambil(el.dataset.f); } catch (e) { el.textContent = "Foto tidak bisa disimpan di browser ini."; continue; }
+    el.innerHTML = fs.map((u, i) => `<figure><img src="${u}" alt="Foto kegiatan ${i + 1}"><button type="button" data-del="${i}" aria-label="Hapus foto ${i + 1}">×</button></figure>`).join("");
+  }
+}
+const kecil = file => new Promise((ok, no) => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = img.width * s; c.height = img.height * s; c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src); ok(c.toDataURL("image/jpeg", 0.8)); }; img.onerror = no; img.src = URL.createObjectURL(file); });
+$("agenda").addEventListener("change", async e => {
+  const up = e.target.dataset.up;
+  if (up) { try { const fs = await ambil(up); for (const f of e.target.files) fs.push(await kecil(f)); await tx("readwrite", st => st.put(fs, up)); } catch (er) { alert("Foto gagal disimpan."); } isiFoto(); return; }
+  const id = e.target.dataset.id; if (!id) return; if (e.target.checked) done[id] = 1; else delete done[id]; save(); kalender();
+});
+$("agenda").addEventListener("click", async e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  const id = b.closest("[data-f]").dataset.f, fs = await ambil(id); fs.splice(+b.dataset.del, 1);
+  await tx("readwrite", st => st.put(fs, id)); isiFoto();
+});
 $("v-tahap").addEventListener("click", e => { const b = e.target.closest("button[data-t]"); if (b) { tahapAktif = b.dataset.t; tahap(); } });
 document.addEventListener("keydown", e => { if ($("v-kalender").hidden || /INPUT|SELECT/.test(document.activeElement.tagName)) return; if (e.key === "ArrowLeft") geser(-1); if (e.key === "ArrowRight") geser(1); });
 addEventListener("hashchange", route);

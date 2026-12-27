@@ -69,3 +69,14 @@ footer{padding:10px 16px 30px}
 .lock label{font-weight:600;width:100%}
 .lock input{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 14px;width:14em;letter-spacing:.2em}
 .lock p{width:100%;margin:0;color:var(--acc)}
+.ev{grid-template-columns:auto minmax(0,1fr)}
+.ev .t{display:block;cursor:pointer;font-size:17px}
+.ev .tg{display:block;font-size:14px;color:var(--mut);font-weight:600}
+.ev .k{margin:2px 0 0}
+.foto{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.foto figure{margin:0;position:relative}
+.foto img{width:96px;height:96px;object-fit:cover;border-radius:8px;display:block}
+.foto button{position:absolute;top:4px;right:4px;min-height:32px;width:32px;padding:0;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;border:0;font-size:18px}
+.up{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;padding:0 14px;border-radius:10px;border:1px dashed var(--g);color:var(--g);font-weight:600;cursor:pointer}
+.up:focus-within{outline:3px solid var(--acc)}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
